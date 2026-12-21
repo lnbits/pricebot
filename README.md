@@ -144,6 +144,10 @@ and build, creates a GitHub release, and opens a pull request against
 `lnbits/lnbits-extensions-wasm`. The registry installs the tagged source archive,
 so the rebuilt WASM must be committed before tagging.
 
+For a development prerelease use a matching tag such as `v0.2.0-rc1`.
+The release includes a runtime ZIP and SHA256SUMS. Prereleases skip the
+automatic stable registry PR.
+
 Configure the `EXT_GITHUB` Actions secret with access to push branches and open
 pull requests in `lnbits/lnbits-extensions-wasm`. The release itself uses the
 automatic `GITHUB_TOKEN` with `contents: write` permission.
