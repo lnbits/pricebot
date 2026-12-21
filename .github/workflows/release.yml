@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
 
 permissions:
   contents: read
@@ -44,12 +45,14 @@ jobs:
               assert module_file.read(4) == b"\0asm", "wasm.module is not WASM"
           PY
 
-      - run: rustup target add wasm32-wasip2
+      - run: rustup toolchain install 1.96.1 --profile minimal --component rustfmt --target wasm32-wasip2
+      - run: rustup override set 1.96.1
 
       - name: Check and build WASM
         run: |
           make check
           make build
+          git diff --exit-code -- wasm/module.wasm
 
       - name: Validate generated WASM
         run: |
@@ -68,7 +71,14 @@ jobs:
           tag: ${{ github.ref_name }}
           repo_name: ${{ github.event.repository.name }}
         run: |
-          gh release create "$tag" \
+          flags=()
+          if [[ "$tag" == *-* ]]; then
+            zip="pricebot-${tag#v}.zip"
+            git archive --format=zip --prefix=pricebot/ -o "$zip" HEAD -- config.json LICENSE README.md static storage ui wasm
+            sha256sum "$zip" > SHA256SUMS
+            flags+=(--prerelease "$zip" SHA256SUMS)
+          fi
+          gh release create "$tag" --verify-tag "${flags[@]}" \
             --title "$tag" \
             --notes "https://github.com/lnbits/$repo_name/releases/tag/$tag"
 
@@ -76,6 +86,7 @@ jobs:
     name: Update WASM extension registry
     runs-on: ubuntu-latest
     needs: release
+    if: "!contains(github.ref_name, '-')"
     steps:
       - name: Checkout WASM extension registry
         uses: actions/checkout@v4
